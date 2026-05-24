@@ -1,0 +1,908 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Flipí — Panel Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com"/>
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin/>
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;700;800&family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Montserrat', sans-serif;
+      background: #F7F1E8;
+      color: #3B1F14;
+      min-height: 100vh;
+    }
+    input, textarea, select, button { font-family: inherit; }
+
+    /* ===== LOGIN ===== */
+    #loginScreen {
+      display: flex; align-items: center; justify-content: center;
+      min-height: 100vh; padding: 20px;
+    }
+    .login-box {
+      background: #fff; border-radius: 24px; padding: 40px 32px;
+      width: 100%; max-width: 400px; box-shadow: 0 10px 40px rgba(59,31,20,0.1);
+      text-align: center;
+    }
+    .login-box img { height: 60px; margin: 0 auto 16px; }
+    .login-box h1 { font-family: 'Baloo 2',cursive; font-size: 1.6rem; margin-bottom: 24px; }
+    .login-box input {
+      width: 100%; padding: 14px 16px; border: 2px solid #e0d6cc;
+      border-radius: 12px; font-size: 0.95rem; margin-bottom: 14px;
+      background: #F7F1E8; transition: border-color 0.3s;
+    }
+    .login-box input:focus { outline: none; border-color: #F7B733; }
+    .login-box button {
+      width: 100%; padding: 14px; background: #3B1F14; color: #fff;
+      border: none; border-radius: 12px; font-weight: 700; font-size: 1rem;
+      cursor: pointer; transition: background 0.3s;
+    }
+    .login-box button:hover { background: #5a3020; }
+    .login-error { color: #d32f2f; font-size: 0.85rem; margin-bottom: 12px; display: none; }
+
+    /* ===== ADMIN LAYOUT ===== */
+    #adminApp { display: none; min-height: 100vh; }
+
+    .admin-header {
+      background: #3B1F14; color: #F7F1E8; padding: 16px 24px;
+      display: flex; align-items: center; justify-content: space-between;
+      position: sticky; top: 0; z-index: 100;
+    }
+    .admin-header h2 {
+      font-family: 'Baloo 2',cursive; font-size: 1.3rem;
+      display: flex; align-items: center; gap: 10px;
+    }
+    .admin-header h2 img { height: 36px; }
+    .admin-header .user-info { display: flex; align-items: center; gap: 16px; font-size: 0.85rem; }
+    .admin-header .logout-btn {
+      background: rgba(247,241,232,0.15); border: 1px solid rgba(247,241,232,0.25);
+      color: #F7F1E8; padding: 8px 18px; border-radius: 8px; cursor: pointer;
+      font-weight: 600; font-size: 0.8rem; transition: background 0.3s;
+    }
+    .admin-header .logout-btn:hover { background: rgba(247,241,232,0.25); }
+
+    .admin-body { display: flex; min-height: calc(100vh - 68px); }
+
+    .admin-sidebar {
+      width: 220px; background: #fff; border-right: 1px solid #e0d6cc;
+      padding: 20px 0; flex-shrink: 0; display: none;
+    }
+    .admin-sidebar button {
+      display: flex; align-items: center; gap: 10px;
+      width: 100%; padding: 12px 24px; border: none; background: none;
+      text-align: left; font-weight: 600; font-size: 0.88rem; color: #5a3d2f;
+      cursor: pointer; transition: background 0.2s, color 0.2s;
+      border-left: 3px solid transparent;
+    }
+    .admin-sidebar button:hover { background: #f7f1e8; }
+    .admin-sidebar button.active {
+      background: #f7f1e8; color: #3B1F14; border-left-color: #F7B733; font-weight: 700;
+    }
+    .admin-sidebar .logout-side {
+      margin-top: auto; border-top: 1px solid #e0d6cc; padding-top: 16px;
+    }
+
+    .admin-main {
+      flex: 1; padding: 28px 24px; overflow-y: auto;
+    }
+
+    @media (min-width: 768px) {
+      .admin-sidebar { display: flex; flex-direction: column; }
+      .admin-main { padding: 32px 40px; }
+    }
+
+    /* ===== SECTIONS ===== */
+    .admin-section { display: none; }
+    .admin-section.active { display: block; }
+
+    .admin-section h3 {
+      font-family: 'Baloo 2',cursive; font-size: 1.6rem; margin-bottom: 8px;
+    }
+    .admin-section .desc {
+      color: #7a5a4a; font-size: 0.9rem; margin-bottom: 24px;
+    }
+
+    /* ===== CARDS / FORMS ===== */
+    .card {
+      background: #fff; border-radius: 16px; padding: 24px;
+      box-shadow: 0 2px 12px rgba(59,31,20,0.06); margin-bottom: 20px;
+    }
+    .card h4 { font-family: 'Baloo 2',cursive; font-size: 1.15rem; margin-bottom: 16px; }
+
+    .form-group { margin-bottom: 16px; }
+    .form-group label {
+      display: block; font-weight: 600; font-size: 0.85rem; margin-bottom: 6px;
+      color: #5a3d2f;
+    }
+    .form-group input, .form-group textarea, .form-group select {
+      width: 100%; padding: 11px 14px; border: 2px solid #e0d6cc;
+      border-radius: 10px; font-size: 0.9rem; background: #F7F1E8;
+      transition: border-color 0.3s;
+    }
+    .form-group input:focus, .form-group textarea:focus { outline: none; border-color: #F7B733; }
+    .form-group textarea { resize: vertical; min-height: 80px; }
+    .form-group .help { font-size: 0.78rem; color: #999; margin-top: 4px; }
+
+    .form-row { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 600px) { .form-row { grid-template-columns: 1fr 1fr; } }
+
+    .btn {
+      padding: 10px 24px; border: none; border-radius: 10px; font-weight: 700;
+      font-size: 0.88rem; cursor: pointer; transition: all 0.3s;
+    }
+    .btn-primary { background: #3B1F14; color: #fff; }
+    .btn-primary:hover { background: #5a3020; }
+    .btn-gold { background: #F7B733; color: #3B1F14; }
+    .btn-gold:hover { transform: translateY(-2px); box-shadow: 0 4px 15px rgba(247,183,51,0.35); }
+    .btn-danger { background: #d32f2f; color: #fff; }
+    .btn-danger:hover { background: #b71c1c; }
+    .btn-outline { background: none; border: 2px solid #e0d6cc; color: #5a3d2f; }
+    .btn-outline:hover { border-color: #3B1F14; }
+    .btn-sm { padding: 6px 14px; font-size: 0.8rem; }
+    .btn-group { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 16px; }
+
+    /* ===== TABLE-LIKE ITEMS ===== */
+    .item-list { display: flex; flex-direction: column; gap: 12px; }
+    .item-row {
+      display: flex; align-items: center; justify-content: space-between;
+      background: #F7F1E8; border-radius: 12px; padding: 12px 16px;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .item-row .info { flex: 1; min-width: 150px; }
+    .item-row .info strong { font-size: 0.95rem; }
+    .item-row .info small { display: block; color: #7a5a4a; font-size: 0.8rem; margin-top: 2px; }
+    .item-row .actions { display: flex; gap: 8px; align-items: center; }
+    .item-row .thumb { width: 48px; height: 48px; border-radius: 10px; object-fit: cover; }
+    .item-row .toggle {
+      width: 40px; height: 24px; border-radius: 12px; border: none;
+      cursor: pointer; position: relative; transition: background 0.3s;
+    }
+    .item-row .toggle.on { background: #4caf50; }
+    .item-row .toggle.off { background: #ccc; }
+    .item-row .toggle::after {
+      content: ''; position: absolute; top: 2px; left: 2px;
+      width: 20px; height: 20px; background: #fff; border-radius: 50%;
+      transition: transform 0.3s;
+    }
+    .item-row .toggle.on::after { transform: translateX(16px); }
+
+    .drag-handle {
+      cursor: grab; font-size: 1.2rem; color: #aaa; user-select: none;
+      padding: 4px 8px 4px 0; flex-shrink: 0; touch-action: none;
+    }
+    .drag-handle:active { cursor: grabbing; }
+    .item-row.dragging { opacity: 0.4; }
+    .item-row.drag-over { border: 2px dashed #F7B733; background: #fff6e6; }
+
+    .empty-state { text-align: center; padding: 40px 20px; color: #7a5a4a; }
+
+    .toast {
+      position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%);
+      background: #3B1F14; color: #fff; padding: 14px 28px; border-radius: 12px;
+      font-weight: 600; font-size: 0.9rem; z-index: 9999;
+      box-shadow: 0 8px 30px rgba(0,0,0,0.2);
+      animation: slideUp 0.3s ease;
+    }
+    @keyframes slideUp { from { opacity: 0; transform: translateX(-50%) translateY(20px); } to { opacity: 1; transform: translateX(-50%) translateY(0); } }
+
+    .image-preview {
+      width: 100px; height: 100px; border-radius: 12px; object-fit: cover;
+      border: 2px solid #e0d6cc; margin-top: 8px;
+    }
+
+    /* Mobile nav tabs */
+    .mobile-tabs {
+      display: flex; overflow-x: auto; gap: 8px; padding: 12px 16px;
+      background: #fff; border-bottom: 1px solid #e0d6cc;
+    }
+    .mobile-tabs button {
+      flex-shrink: 0; padding: 8px 16px; border-radius: 20px; border: 2px solid #e0d6cc;
+      background: none; font-weight: 600; font-size: 0.8rem; color: #5a3d2f;
+      cursor: pointer; white-space: nowrap; transition: all 0.3s;
+    }
+    .mobile-tabs button.active { background: #3B1F14; border-color: #3B1F14; color: #fff; }
+    @media (min-width: 768px) { .mobile-tabs { display: none; } }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed; inset: 0; background: rgba(0,0,0,0.5);
+      z-index: 500; display: flex; align-items: center; justify-content: center;
+      padding: 20px;
+    }
+    .modal {
+      background: #fff; border-radius: 20px; padding: 32px;
+      width: 100%; max-width: 500px; max-height: 90vh; overflow-y: auto;
+    }
+    .modal h4 { font-family: 'Baloo 2',cursive; font-size: 1.3rem; margin-bottom: 16px; }
+    .modal .btn-group { justify-content: flex-end; }
+  </style>
+</head>
+<body>
+
+<!-- ===== LOGIN SCREEN ===== -->
+<div id="loginScreen">
+  <div class="login-box">
+    <img src="Isotipo_Flipi.png" alt="Flipí"/>
+    <h1>Panel Admin</h1>
+    <div class="login-error" id="loginError">Credenciales inválidas</div>
+    <input type="text" id="loginUser" placeholder="Usuario" autocomplete="username"/>
+    <input type="password" id="loginPass" placeholder="Contraseña" autocomplete="current-password"/>
+    <button onclick="login()">Ingresar</button>
+  </div>
+</div>
+
+<!-- ===== ADMIN APP ===== -->
+<div id="adminApp">
+
+  <!-- Header -->
+  <div class="admin-header">
+    <h2><img src="Isotipo_Flipi.png" alt="F"/> Flipí Admin</h2>
+    <div class="user-info">
+      <span id="adminUsername"></span>
+      <button class="logout-btn" onclick="logout()">Cerrar sesión</button>
+    </div>
+  </div>
+
+  <!-- Mobile tabs -->
+  <div class="mobile-tabs" id="mobileTabs"></div>
+
+  <div class="admin-body">
+    <!-- Sidebar -->
+    <div class="admin-sidebar" id="sidebar">
+      <button class="active" data-section="hero" onclick="goTo('hero')">Hero</button>
+      <button data-section="products" onclick="goTo('products')">Productos</button>
+      <button data-section="news" onclick="goTo('news')">Novedades</button>
+      <button data-section="about" onclick="goTo('about')">Nosotros</button>
+      <button data-section="settings" onclick="goTo('settings')">Configuración</button>
+      <button data-section="password" onclick="goTo('password')">Contraseña</button>
+      <div style="flex:1"></div>
+      <button class="logout-side" onclick="logout()">Cerrar sesión</button>
+    </div>
+
+    <!-- Main Content -->
+    <div class="admin-main">
+
+      <!-- HERO -->
+      <div class="admin-section active" id="sec-hero">
+        <h3>Hero / Portada</h3>
+        <p class="desc">Personaliza la sección principal de la landing page.</p>
+        <div class="card">
+          <div class="form-group">
+            <label>Título principal</label>
+            <input type="text" id="heroTitle"/>
+          </div>
+          <div class="form-group">
+            <label>Subtítulo</label>
+            <textarea id="heroSubtitle" rows="2"></textarea>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Texto del badge</label>
+              <input type="text" id="heroBadge"/>
+            </div>
+            <div class="form-group">
+              <label>Texto del botón CTA</label>
+              <input type="text" id="heroCta"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Imagen de fondo</label>
+            <input type="file" id="heroImage" accept="image/*"/>
+            <div class="help">Déjalo vacío para mantener la imagen actual</div>
+            <img id="heroPreview" class="image-preview" style="display:none"/>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-gold" onclick="saveHero()">Guardar Hero</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PRODUCTS -->
+      <div class="admin-section" id="sec-products">
+        <h3>Productos</h3>
+        <p class="desc">Administra los productos del catálogo. Puedes ocultarlos o eliminarlos.</p>
+        <button class="btn btn-gold" onclick="showProductModal()">Nuevo producto</button>
+        <div style="margin-top:16px">
+          <div class="item-list" id="productList"></div>
+        </div>
+      </div>
+
+      <!-- NEWS -->
+      <div class="admin-section" id="sec-news">
+        <h3>Novedades</h3>
+        <p class="desc">Crea y edita promociones o novedades semanales.</p>
+        <button class="btn btn-gold" onclick="showNewsModal()">Nueva novedad</button>
+        <div style="margin-top:16px">
+          <div class="item-list" id="newsList"></div>
+        </div>
+      </div>
+
+      <!-- ABOUT -->
+      <div class="admin-section" id="sec-about">
+        <h3>Sobre Nosotros</h3>
+        <p class="desc">Edita el texto de la sección "Sobre Nosotros".</p>
+        <div class="card">
+          <div class="form-group">
+            <label>Título</label>
+            <input type="text" id="aboutTitle"/>
+          </div>
+          <div class="form-group">
+            <label>Párrafos (uno por línea)</label>
+            <textarea id="aboutParagraphs" rows="4"></textarea>
+          </div>
+          <div class="form-group">
+            <label>Frase destacada</label>
+            <input type="text" id="aboutQuote"/>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-gold" onclick="saveAbout()">Guardar</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SETTINGS -->
+      <div class="admin-section" id="sec-settings">
+        <h3>Configuración</h3>
+        <p class="desc">Números de contacto, redes sociales, horarios.</p>
+        <div class="card">
+          <div class="form-row">
+            <div class="form-group">
+              <label>WhatsApp (solo números, ej: 573001234567)</label>
+              <input type="text" id="setWhatsapp"/>
+            </div>
+            <div class="form-group">
+              <label>Instagram (@usuario)</label>
+              <input type="text" id="setInstagram"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Email</label>
+              <input type="email" id="setEmail"/>
+            </div>
+            <div class="form-group">
+              <label>Teléfono</label>
+              <input type="text" id="setPhone"/>
+            </div>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Dirección / Ciudad</label>
+              <input type="text" id="setAddress"/>
+            </div>
+            <div class="form-group">
+              <label>Horarios</label>
+              <input type="text" id="setHours"/>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Texto descriptivo del footer</label>
+            <textarea id="setFooterDescription" rows="2" placeholder="Ej: Postres artesanales colombianos, hechos con amor para compartir momentos especiales."></textarea>
+          </div>
+          <div class="form-group">
+            <label>Texto final del footer</label>
+            <input type="text" id="setFooterBottomText" placeholder="Ej: © 2026 Flipí. El flip perfecto del antojo."/>
+          </div>
+          <div style="border-top:2px solid #f0ebe4;margin:20px 0 16px;padding-top:16px">
+            <h4 style="font-family:'Baloo 2',cursive;font-size:1rem;margin-bottom:12px;color:#3B1F14;">Métodos de Pago</h4>
+          </div>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Nequi (número)</label>
+              <input type="text" id="setNequi" placeholder="3001234567"/>
+            </div>
+            <div class="form-group">
+              <label>Daviplata (número)</label>
+              <input type="text" id="setDaviplata" placeholder="3001234567"/>
+            </div>
+          </div>
+          <div style="border-top:2px solid #f0ebe4;margin:20px 0 16px;padding-top:16px">
+            <h4 style="font-family:'Baloo 2',cursive;font-size:1rem;margin-bottom:12px;color:#3B1F14;">Galería de Instagram</h4>
+          </div>
+          <div class="form-group">
+            <label>Código de embed de Instagram</label>
+            <textarea id="setInstagramEmbed" rows="4" placeholder="Pega aquí el código HTML/script de un widget como LightWidget, SnapWidget o Elfsight. Si está vacío, se mostrará un enlace a @flipi.col"></textarea>
+            <div class="help">Ve a <a href="https://lightwidget.com" target="_blank" style="color:#F7B733;">LightWidget</a>, conecta tu Instagram, personaliza y copia el código aquí.</div>
+          </div>
+          <div style="border-top:2px solid #f0ebe4;margin:20px 0 16px;padding-top:16px">
+            <h4 style="font-family:'Baloo 2',cursive;font-size:1rem;margin-bottom:12px;color:#3B1F14;">SEO / Meta Tags</h4>
+          </div>
+          <div class="form-group">
+            <label>Meta Description</label>
+            <textarea id="setMetaDescription" rows="2" placeholder="Descripción que aparece al compartir enlace en WhatsApp/Instagram. Máx 160 caracteres." maxlength="160"></textarea>
+            <div class="help">Texto que se muestra debajo del título al compartir el link. Ej: Mini hotcakes, crepps, sushi de crepp y rollos de chocolate artesanales.</div>
+          </div>
+          <div class="form-group">
+            <label>Meta Image (URL)</label>
+            <input type="text" id="setMetaImage" placeholder="Ej: Menu_Flipi.png o uploads/123.jpg"/>
+            <div class="help">Nombre del archivo de imagen que se mostrará al compartir el enlace. Debe estar en la raíz del proyecto o en /uploads/. Recomendado: 1200x630px.</div>
+          </div>
+          <div class="btn-group" style="margin-top:8px;">
+            <button class="btn btn-gold" onclick="saveSettings()">Guardar configuración</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PASSWORD -->
+      <div class="admin-section" id="sec-password">
+        <h3>Cambiar Contraseña</h3>
+        <p class="desc">Actualiza tu contraseña de acceso al panel.</p>
+        <div class="card" style="max-width:400px">
+          <div class="form-group">
+            <label>Contraseña actual</label>
+            <input type="password" id="passCurrent"/>
+          </div>
+          <div class="form-group">
+            <label>Nueva contraseña</label>
+            <input type="password" id="passNew"/>
+          </div>
+          <div class="btn-group">
+            <button class="btn btn-primary" onclick="changePassword()">Cambiar</button>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ===== MODAL (reusable) ===== -->
+<div id="modalContainer" style="display:none"></div>
+
+<script>
+// ─── STATE ────────────────────────────────────────────────
+let token = localStorage.getItem('flipi_token');
+let products = [];
+let news = [];
+
+// ─── INIT ─────────────────────────────────────────────────
+if (token) { verifyToken(); } else { showLogin(); }
+
+function verifyToken() {
+  fetch('/api/me', { headers: { 'Authorization': `Bearer ${token}` } })
+    .then(r => { if (r.ok) return r.json(); throw new Error('bad token'); })
+    .then(u => { document.getElementById('adminUsername').textContent = u.username; showAdmin(); })
+    .catch(() => { localStorage.removeItem('flipi_token'); showLogin(); });
+}
+
+function showLogin() {
+  document.getElementById('loginScreen').style.display = 'flex';
+  document.getElementById('adminApp').style.display = 'none';
+}
+
+function showAdmin() {
+  document.getElementById('loginScreen').style.display = 'none';
+  document.getElementById('adminApp').style.display = 'block';
+  loadAll();
+}
+
+// ─── AUTH ─────────────────────────────────────────────────
+function login() {
+  const user = document.getElementById('loginUser').value;
+  const pass = document.getElementById('loginPass').value;
+  const err = document.getElementById('loginError');
+  fetch('/api/login', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({username:user,password:pass}) })
+    .then(r => r.json())
+    .then(d => {
+      if (d.token) {
+        token = d.token;
+        localStorage.setItem('flipi_token', token);
+        document.getElementById('adminUsername').textContent = d.username;
+        showAdmin();
+        err.style.display = 'none';
+      } else {
+        err.textContent = d.error || 'Credenciales inválidas';
+        err.style.display = 'block';
+      }
+    });
+}
+document.getElementById('loginUser').addEventListener('keydown', e => { if (e.key==='Enter') login(); });
+document.getElementById('loginPass').addEventListener('keydown', e => { if (e.key==='Enter') login(); });
+
+function logout() {
+  localStorage.removeItem('flipi_token');
+  token = null;
+  showLogin();
+}
+
+// ─── NAVIGATION ───────────────────────────────────────────
+function goTo(section) {
+  document.querySelectorAll('.admin-section').forEach(s => s.classList.remove('active'));
+  document.getElementById(`sec-${section}`).classList.add('active');
+  document.querySelectorAll('.admin-sidebar button').forEach(b => {
+    b.classList.toggle('active', b.dataset.section === section);
+  });
+  document.querySelectorAll('.mobile-tabs button').forEach(b => {
+    b.classList.toggle('active', b.dataset.section === section);
+  });
+  window.scrollTo(0,0);
+}
+
+// ─── TOAST ────────────────────────────────────────────────
+function toast(msg) {
+  const t = document.createElement('div');
+  t.className = 'toast'; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 2500);
+}
+
+// ─── API HELPER ───────────────────────────────────────────
+function api(path, opts = {}) {
+  const headers = { 'Authorization': `Bearer ${token}` };
+  if (!(opts.body instanceof FormData)) {
+    headers['Content-Type'] = 'application/json';
+    if (opts.body && typeof opts.body === 'object') opts.body = JSON.stringify(opts.body);
+  }
+  return fetch(path, { ...opts, headers }).then(r => {
+    if (r.status === 401) { logout(); throw new Error('Sesión expirada'); }
+    return r.json();
+  });
+}
+
+// ─── LOAD ALL DATA ────────────────────────────────────────
+function loadAll() {
+  loadHero();
+  loadProducts();
+  loadNews();
+  loadAbout();
+  loadSettings();
+  buildMobileTabs();
+}
+
+function buildMobileTabs() {
+  const tabs = document.getElementById('mobileTabs');
+  const sections = ['hero','products','news','about','settings','password'];
+  const labels = ['🏠 Hero','🥞 Productos','📢 Novedades','💛 Nosotros','⚙️ Config','🔐 Pass'];
+  tabs.innerHTML = sections.map((s,i) =>
+    `<button data-section="${s}" class="${i===0?'active':''}" onclick="goTo('${s}')">${labels[i]}</button>`
+  ).join('');
+}
+
+// ─── HERO ─────────────────────────────────────────────────
+function loadHero() {
+  fetch('/api/hero').then(r=>r.json()).then(h => {
+    document.getElementById('heroTitle').value = h.title || '';
+    document.getElementById('heroSubtitle').value = h.subtitle || '';
+    document.getElementById('heroBadge').value = h.badge_text || '';
+    document.getElementById('heroCta').value = h.cta_text || '';
+    const prev = document.getElementById('heroPreview');
+    if (h.background_image) {
+      prev.src = h.background_image.startsWith('http') || h.background_image.startsWith('uploads/')
+        ? h.background_image : h.background_image;
+      prev.style.display = 'block';
+    }
+  });
+}
+
+function saveHero() {
+  const fd = new FormData();
+  fd.append('title', document.getElementById('heroTitle').value);
+  fd.append('subtitle', document.getElementById('heroSubtitle').value);
+  fd.append('badge_text', document.getElementById('heroBadge').value);
+  fd.append('cta_text', document.getElementById('heroCta').value);
+  const fileInput = document.getElementById('heroImage');
+  if (fileInput.files[0]) fd.append('background_image', fileInput.files[0]);
+  api('/api/hero', { method:'PUT', body:fd }).then(() => { toast('✅ Hero actualizado'); loadHero(); });
+}
+
+// ─── PRODUCTS ─────────────────────────────────────────────
+function loadProducts() {
+  api('/api/products').then(list => {
+    products = list;
+    const container = document.getElementById('productList');
+    if (!list.length) {
+      container.innerHTML = '<div class="empty-state">No hay productos aún. ¡Crea el primero!</div>';
+      return;
+    }
+    container.innerHTML = list.map((p, i) => `
+      <div class="item-row" draggable="true" data-id="${p.id}" data-index="${i}">
+        <span class="drag-handle" draggable="false">☰</span>
+        <img src="${p.image || 'https://via.placeholder.com/48'}" class="thumb" alt="${p.name}" onerror="this.src='https://via.placeholder.com/48'"/>
+        <div class="info">
+          <strong>${p.name}</strong>
+          <small>${p.description || ''} — $${Number(p.price||0).toLocaleString('es-CO')} ${p.active ? '' : '— ⚠️ Oculto'}</small>
+        </div>
+        <div class="actions">
+          <button class="toggle ${p.active?'on':'off'}" onclick="toggleProduct(${p.id})"></button>
+          <button class="btn btn-sm btn-outline" onclick="showProductModal(${p.id})">✏️</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteProduct(${p.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+    enableDragSort(container);
+  });
+}
+
+function enableDragSort(container) {
+  var rows = container.querySelectorAll('.item-row');
+  rows.forEach(function(row) {
+    row.addEventListener('dragstart', function(e) {
+      this.classList.add('dragging');
+      e.dataTransfer.effectAllowed = 'move';
+      e.dataTransfer.setData('text/plain', this.dataset.id);
+    });
+    row.addEventListener('dragend', function() {
+      this.classList.remove('dragging');
+      container.querySelectorAll('.item-row').forEach(function(r) { r.classList.remove('drag-over'); });
+    });
+    row.addEventListener('dragover', function(e) {
+      e.preventDefault();
+      e.dataTransfer.dropEffect = 'move';
+      var over = e.target.closest('.item-row');
+      if (over) {
+        container.querySelectorAll('.item-row').forEach(function(r) { r.classList.remove('drag-over'); });
+        over.classList.add('drag-over');
+      }
+    });
+    row.addEventListener('dragleave', function() {
+      this.classList.remove('drag-over');
+    });
+    row.addEventListener('drop', function(e) {
+      e.preventDefault();
+      var draggedId = parseInt(e.dataTransfer.getData('text/plain'));
+      var targetRow = e.target.closest('.item-row');
+      if (!targetRow || parseInt(targetRow.dataset.id) === draggedId) return;
+      container.querySelectorAll('.item-row').forEach(function(r) { r.classList.remove('drag-over', 'dragging'); });
+      var all = [...container.querySelectorAll('.item-row')];
+      var fromIdx = all.findIndex(function(r) { return parseInt(r.dataset.id) === draggedId; });
+      var toIdx = all.indexOf(targetRow);
+      if (fromIdx === -1 || toIdx === -1) return;
+      // Reorder DOM
+      var draggedEl = all[fromIdx];
+      if (fromIdx < toIdx) { targetRow.after(draggedEl); }
+      else { targetRow.before(draggedEl); }
+      // Update data-index and save
+      var newOrder = [...container.querySelectorAll('.item-row')].map(function(r, i) {
+        r.dataset.index = i; return parseInt(r.dataset.id);
+      });
+      saveProductOrder(newOrder);
+    });
+  });
+}
+
+function saveProductOrder(ids) {
+  api('/api/products/sort', { method:'PUT', body: { ids } }).then(function() {
+    toast('✅ Orden guardado');
+  });
+}
+
+function toggleProduct(id) {
+  api(`/api/products/${id}/toggle`, { method:'PATCH' }).then(() => { loadProducts(); toast('Estado cambiado'); });
+}
+
+function deleteProduct(id) {
+  if (!confirm('¿Eliminar este producto?')) return;
+  api(`/api/products/${id}`, { method:'DELETE' }).then(() => { loadProducts(); toast('🗑️ Eliminado'); });
+}
+
+function showProductModal(id) {
+  const p = id ? products.find(x => x.id === id) : null;
+  const isEdit = !!p;
+  const html = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <h4>${isEdit ? '✏️ Editar Producto' : '➕ Nuevo Producto'}</h4>
+        <div class="form-group">
+          <label>Nombre</label>
+          <input id="modProdName" value="${isEdit ? p.name : ''}" />
+        </div>
+        <div class="form-group">
+          <label>Descripción</label>
+          <input id="modProdDesc" value="${isEdit ? (p.description||'') : ''}" />
+        </div>
+        <div class="form-group">
+          <label>Imagen</label>
+          <input type="file" id="modProdImage" accept="image/*"/>
+          ${isEdit && p.image ? `<div class="help">Actual: ${p.image}</div>` : ''}
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Orden</label>
+            <input type="number" id="modProdOrder" value="${isEdit ? p.sort_order : ''}" />
+          </div>
+          <div class="form-group">
+            <label>Precio ($)</label>
+            <input type="number" id="modProdPrice" value="${isEdit ? p.price : ''}" min="0" step="100" />
+          </div>
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+          <button class="btn btn-gold" onclick="saveProduct(${isEdit ? p.id : 'null'})">${isEdit ? '💾 Guardar' : '➕ Crear'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('modalContainer').innerHTML = html;
+  document.getElementById('modalContainer').style.display = 'block';
+}
+
+function saveProduct(id) {
+  const fd = new FormData();
+  fd.append('name', document.getElementById('modProdName').value);
+  fd.append('description', document.getElementById('modProdDesc').value);
+  fd.append('sort_order', document.getElementById('modProdOrder').value || 0);
+  fd.append('price', document.getElementById('modProdPrice').value || 0);
+  const fileInput = document.getElementById('modProdImage');
+  if (fileInput.files[0]) fd.append('image', fileInput.files[0]);
+  const method = id ? 'PUT' : 'POST';
+  const url = id ? `/api/products/${id}` : '/api/products';
+  api(url, { method, body: fd }).then(() => {
+    closeModal();
+    loadProducts();
+    toast(id ? '✅ Producto actualizado' : '✅ Producto creado');
+  });
+}
+
+// ─── NEWS ─────────────────────────────────────────────────
+function loadNews() {
+  api('/api/news').then(list => {
+    news = list;
+    const container = document.getElementById('newsList');
+    if (!list.length) {
+      container.innerHTML = '<div class="empty-state">No hay novedades aún. ¡Crea la primera!</div>';
+      return;
+    }
+    container.innerHTML = list.map(n => `
+      <div class="item-row">
+        <img src="${n.image || 'https://via.placeholder.com/48'}" class="thumb" alt="${n.title}" onerror="this.src='https://via.placeholder.com/48'"/>
+        <div class="info">
+          <strong>${n.title}</strong>
+          <small>${n.tag ? '['+n.tag+'] ' : ''}${(n.subtitle||'').substring(0,60)}${n.active ? '' : ' — ⚠️ Oculto'}</small>
+        </div>
+        <div class="actions">
+          <button class="toggle ${n.active?'on':'off'}" onclick="toggleNews(${n.id})"></button>
+          <button class="btn btn-sm btn-outline" onclick="showNewsModal(${n.id})">✏️</button>
+          <button class="btn btn-sm btn-danger" onclick="deleteNews(${n.id})">✕</button>
+        </div>
+      </div>
+    `).join('');
+  });
+}
+
+function toggleNews(id) {
+  api(`/api/news/${id}/toggle`, { method:'PATCH' }).then(() => { loadNews(); toast('Estado cambiado'); });
+}
+
+function deleteNews(id) {
+  if (!confirm('¿Eliminar esta novedad?')) return;
+  api(`/api/news/${id}`, { method:'DELETE' }).then(() => { loadNews(); toast('🗑️ Eliminada'); });
+}
+
+function showNewsModal(id) {
+  const n = id ? news.find(x => x.id === id) : null;
+  const isEdit = !!n;
+  const html = `
+    <div class="modal-overlay" onclick="if(event.target===this)closeModal()">
+      <div class="modal">
+        <h4>${isEdit ? '✏️ Editar Novedad' : '➕ Nueva Novedad'}</h4>
+        <div class="form-group">
+          <label>Título</label>
+          <input id="modNewsTitle" value="${isEdit ? n.title : ''}" />
+        </div>
+        <div class="form-group">
+          <label>Descripción / Subtítulo</label>
+          <textarea id="modNewsSub" rows="2">${isEdit ? (n.subtitle||'') : ''}</textarea>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label>Tag / Etiqueta</label>
+            <input id="modNewsTag" value="${isEdit ? (n.tag||'') : '🌟 Promo'}" />
+          </div>
+          <div class="form-group">
+            <label>Texto del botón</label>
+            <input id="modNewsLink" value="${isEdit ? (n.link_text||'Ver Promo') : 'Ver Promo'}" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Imagen</label>
+          <input type="file" id="modNewsImage" accept="image/*"/>
+          ${isEdit && n.image ? `<div class="help">Actual: ${n.image}</div>` : ''}
+        </div>
+        <div class="btn-group">
+          <button class="btn btn-outline" onclick="closeModal()">Cancelar</button>
+          <button class="btn btn-gold" onclick="saveNews(${isEdit ? n.id : 'null'})">${isEdit ? '💾 Guardar' : '➕ Crear'}</button>
+        </div>
+      </div>
+    </div>
+  `;
+  document.getElementById('modalContainer').innerHTML = html;
+  document.getElementById('modalContainer').style.display = 'block';
+}
+
+function saveNews(id) {
+  const fd = new FormData();
+  fd.append('title', document.getElementById('modNewsTitle').value);
+  fd.append('subtitle', document.getElementById('modNewsSub').value);
+  fd.append('tag', document.getElementById('modNewsTag').value);
+  fd.append('link_text', document.getElementById('modNewsLink').value);
+  const fileInput = document.getElementById('modNewsImage');
+  if (fileInput.files[0]) fd.append('image', fileInput.files[0]);
+  const method = id ? 'PUT' : 'POST';
+  const url = id ? `/api/news/${id}` : '/api/news';
+  api(url, { method, body: fd }).then(() => {
+    closeModal();
+    loadNews();
+    toast(id ? '✅ Novedad actualizada' : '✅ Novedad creada');
+  });
+}
+
+// ─── ABOUT ────────────────────────────────────────────────
+function loadAbout() {
+  fetch('/api/about').then(r=>r.json()).then(a => {
+    document.getElementById('aboutTitle').value = a.title || '';
+    document.getElementById('aboutParagraphs').value = (a.paragraphs || []).join('\n');
+    document.getElementById('aboutQuote').value = (a.quote || '').replace(/^"(.*)"$/, '$1');
+  });
+}
+
+function saveAbout() {
+  const paragraphs = document.getElementById('aboutParagraphs').value.split('\n').filter(l => l.trim());
+  const quote = document.getElementById('aboutQuote').value;
+  api('/api/about', { method:'PUT', body: { title: document.getElementById('aboutTitle').value, paragraphs, quote: quote ? `"${quote}"` : '' } })
+    .then(() => { toast('✅ Sobre Nosotros actualizado'); });
+}
+
+// ─── SETTINGS ─────────────────────────────────────────────
+function loadSettings() {
+  fetch('/api/settings').then(r=>r.json()).then(s => {
+    document.getElementById('setWhatsapp').value = s.whatsapp || '';
+    document.getElementById('setInstagram').value = s.instagram || '';
+    document.getElementById('setEmail').value = s.email || '';
+    document.getElementById('setPhone').value = s.phone || '';
+    document.getElementById('setAddress').value = s.address || '';
+    document.getElementById('setHours').value = s.hours || '';
+    document.getElementById('setFooterDescription').value = s.footer_description || '';
+    document.getElementById('setFooterBottomText').value = s.footer_bottom_text || '';
+    document.getElementById('setNequi').value = s.nequi || '';
+    document.getElementById('setDaviplata').value = s.daviplata || '';
+    document.getElementById('setInstagramEmbed').value = s.instagram_embed || '';
+    document.getElementById('setMetaDescription').value = s.meta_description || '';
+    document.getElementById('setMetaImage').value = s.meta_image || '';
+  });
+}
+
+function saveSettings() {
+  const body = {
+    whatsapp: document.getElementById('setWhatsapp').value,
+    instagram: document.getElementById('setInstagram').value,
+    email: document.getElementById('setEmail').value,
+    phone: document.getElementById('setPhone').value,
+    address: document.getElementById('setAddress').value,
+    hours: document.getElementById('setHours').value,
+    footer_description: document.getElementById('setFooterDescription').value,
+    footer_bottom_text: document.getElementById('setFooterBottomText').value,
+    nequi: document.getElementById('setNequi').value,
+    daviplata: document.getElementById('setDaviplata').value,
+    instagram_embed: document.getElementById('setInstagramEmbed').value,
+    meta_description: document.getElementById('setMetaDescription').value,
+    meta_image: document.getElementById('setMetaImage').value,
+  };
+  api('/api/settings', { method:'PUT', body }).then(() => { toast('✅ Configuración guardada'); });
+}
+
+// ─── PASSWORD ─────────────────────────────────────────────
+function changePassword() {
+  const current = document.getElementById('passCurrent').value;
+  const newPass = document.getElementById('passNew').value;
+  if (!current || !newPass) return toast('❌ Completa ambos campos');
+  if (newPass.length < 6) return toast('❌ Mínimo 6 caracteres');
+  api('/api/password', { method:'PUT', body:{ current, newPassword: newPass } })
+    .then(r => {
+      if (r.error) return toast('❌ ' + r.error);
+      toast('✅ Contraseña cambiada');
+      document.getElementById('passCurrent').value = '';
+      document.getElementById('passNew').value = '';
+    });
+}
+
+// ─── MODAL UTILITY ────────────────────────────────────────
+function closeModal() {
+  document.getElementById('modalContainer').style.display = 'none';
+  document.getElementById('modalContainer').innerHTML = '';
+}
+</script>
+</body>
+</html>
